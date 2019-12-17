@@ -19,6 +19,8 @@ rm -rf "$HOME"/.git \
 	"$HOME"/install \
 	"$HOME"/logo.png \
 	"$HOME"/README.md \
+	"$HOME"/archInstall \
+	"$HOME"/stage1Install \
 	"$HOME"/.local/etc
 mkdir -p ~/Mount
 mkdir -p ~/Mount/Drive
