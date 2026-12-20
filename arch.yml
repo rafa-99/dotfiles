@@ -1,0 +1,184 @@
+---
+- name: Setup and configure the user's environment with dotfiles (Arch Linux)
+  hosts: localhost
+  connection: local
+
+  # Asked at the start of the deployment, skip with:
+  #   ./deploy -e git_user="Name" -e git_email="name@example.com"
+  vars_prompt:
+    - name: git_user
+      prompt: "Git user name"
+      private: false
+
+    - name: git_email
+      prompt: "Git user email"
+      private: false
+
+  vars_files:
+    - .ansible/vars.yml
+
+  vars:
+    # List of packages to install from the official repositories
+    # (Arch equivalents of the Debian package list in debian.yml)
+    packages:
+      - 7zip
+      - aircrack-ng
+      - android-tools
+      - arandr
+      - base-devel
+      - bettercap
+      - brightnessctl
+      - bully
+      - calcurse
+      - cmatrix
+      - cups # localhost:631
+      - curl
+      - dnsmasq # libvirt default NAT network
+      - edk2-ovmf # UEFI firmware for VMs
+      - ffmpeg
+      - ffmpegthumbnailer
+      - gcr # surf
+      - gimp
+      - git
+      - git-lfs
+      - gource
+      - hplip
+      - htop
+      - hyfetch # provides neowofetch
+      - imagemagick
+      - imlib2 # dwm
+      - iw
+      - kdenlive
+      - keepassxc
+      - libvirt
+      - librewolf
+      - libx11
+      - libxft
+      - libxinerama
+      - libxrandr
+      - libxtst
+      - maim
+      - man-db
+      - man-pages
+      - mdk4
+      - mpc
+      - mpd
+      - mpv
+      - ncmpcpp
+      - neovim
+      - net-tools
+      - networkmanager
+      - newsboat
+      - nodejs
+      - noto-fonts
+      - noto-fonts-emoji
+      - npm
+      - nsxiv
+      - obs-studio
+      - pamixer
+      - pavucontrol
+      - picom
+      - pipewire
+      - pipewire-alsa
+      - pipewire-pulse
+      - pixiewps
+      - poppler
+      - pulsemixer
+      - python-pipx
+      - qemu-desktop
+      - reaver
+      - redshift
+      - screenkey
+      - shellcheck
+      - simple-scan
+      - spice-vdagent
+      - stow
+      - swtpm
+      - texlive-binextra # latexmk
+      - texlive-fontsrecommended
+      - texlive-langportuguese
+      - texlive-latexrecommended
+      - texlive-xetex
+      - thunderbird
+      - torbrowser-launcher
+      - transmission-gtk
+      - udisks2
+      - ueberzug
+      - vifm
+      - virt-manager
+      - webkit2gtk-4.1 # surf
+      - wireplumber
+      - wpa_supplicant
+      - xclip
+      - xdg-user-dirs
+      - xdg-utils
+      - xf86-input-libinput
+      - xorg-server
+      - xorg-setxkbmap
+      - xorg-xhost
+      - xorg-xinit
+      - xorg-xrandr
+      - xorg-xset
+      - xwallpaper
+      - zathura
+      - zathura-pdf-poppler
+      - zeal
+      - zsh
+
+    # System services to enable (Debian enables these on install)
+    services:
+      - NetworkManager
+      - cups
+      - libvirtd
+
+  tasks:
+
+    - name: Check git user configuration
+      assert:
+        that:
+          - git_user | trim | length > 0
+          - git_email | trim | length > 0
+        fail_msg: "A git user name and email are required"
+
+    # Partial upgrades are unsupported on Arch, sync and upgrade first
+    - name: Upgrade the system
+      community.general.pacman:
+        update_cache: true
+        upgrade: true
+      become: true
+
+    # Install necessary packages (run as root)
+    - name: Install necessary packages
+      community.general.pacman:
+        name: "{{ packages }}"
+        state: present
+      become: true
+
+    # Clean and remove unnecessary packages
+    - name: Remove orphaned packages
+      shell: |
+        orphans="$(pacman -Qdtq)" || exit 0
+        pacman -Rns --noconfirm $orphans
+      become: true
+
+    - name: Clean package cache
+      command: pacman -Sc --noconfirm
+      become: true
+
+    # Enable system services
+    - name: Enable system services
+      systemd:
+        name: "{{ item }}"
+        enabled: true
+      with_items: "{{ services }}"
+      become: true
+
+    # Distribution independent setup (dotfiles, git, suckless, neovim, ...)
+    - import_tasks: .ansible/tasks.yml
+
+    # Reboot Schedule
+    - name: Schedule reboot in 5 seconds
+      shell: "sleep 5 && reboot"
+      async: 1
+      poll: 0
+      become: true

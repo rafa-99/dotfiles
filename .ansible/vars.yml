@@ -1,0 +1,64 @@
+---
+# Variables shared by every distribution playbook (debian.yml, arch.yml)
+# The git user name and email are asked when the deployment starts
+# (see vars_prompt in the playbooks).
+
+# List of packages to install using pipx
+pipx_packages:
+  - pywal
+  - yt-dlp
+
+# List of dotfile directories to be deployed using stow
+dotfiles_dirs:
+  - fonts
+  - gtk
+  - keepass
+  - misc
+  - mpd
+  - ncmpcpp
+  - newsboat
+  - neovim
+  - npm
+  - picom
+  - shell
+  - scripts
+  - suckless
+  - vifm
+  - X11
+  - zathura
+  - zeal
+  - zsh
+
+# List of custom directories to create under user's home directory
+custom_directories:
+  - Documents/PDF
+  - Documents/Text
+  - Documents/Disks
+  - Documents/Archives
+  - Documents/VMs
+  - Games/WINEPREFIX
+  - Pictures/Screenshots
+  - Pictures/GIMP
+  - Videos/Recordings
+  - Code
+  - .config/git
+  - .config/wallpaper
+
+# List of files to create under ~/.config/mpd/ and other directories
+touch_files:
+  - .config/mpd/database
+  - .config/mpd/log
+  - .config/mpd/pid
+  - .config/mpd/state
+  - .config/mpd/sticker.sql
+  - .config/X11/Xauthority
+
+# List of files to remove
+remove_files:
+  - ".ansible"
+  - ".bashrc"
+  - ".bash_history"
+  - ".bash_logout"
+  - ".gitconfig"
+  - ".profile"
+  - ".sudo_as_admin_successful"

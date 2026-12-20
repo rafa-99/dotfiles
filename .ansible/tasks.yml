@@ -1,0 +1,94 @@
+---
+# Distribution independent tasks, imported by debian.yml and arch.yml
+# after the system packages have been installed.
+
+# Git configuration (user and email asked at the start of the deployment)
+- name: Configure git user and email for user
+  shell: |
+    mkdir -p {{ ansible_env.HOME }}/.config/git
+    git config --file {{ ansible_env.HOME }}/.config/git/config user.name {{ git_user | quote }}
+    git config --file {{ ansible_env.HOME }}/.config/git/config user.email {{ git_email | quote }}
+    git config --file {{ ansible_env.HOME }}/.config/git/config pull.rebase false
+
+# Install python packages
+- name: Install Python packages using pipx
+  command:
+    cmd: pipx install "{{ item }}"
+  with_items: "{{ pipx_packages }}"
+
+# Ensure the XDG user directories are created
+- name: Update XDG user directories
+  shell: xdg-user-dirs-update
+
+# Ensure necessary custom directories exist for user (run as user)
+- name: Ensure custom directories exist for user
+  file:
+    path: "{{ ansible_env.HOME }}/{{ item }}"
+    state: directory
+    mode: '0755'
+  with_items: "{{ custom_directories }}"
+
+# Deploy dotfiles using stow (run as user)
+- name: Deploy dotfiles using stow
+  shell: stow -t {{ ansible_env.HOME }} {{ dotfiles_dirs | join(' ') }}
+
+# Ensure specified files are created (touch them if they do not exist)
+- name: Ensure specified files are created
+  file:
+    path: "{{ ansible_env.HOME }}/{{ item }}"
+    state: touch
+    mode: '0644'
+  with_items: "{{ touch_files }}"
+
+# Set zsh as default shell for user (run as root)
+- name: Set zsh as default shell for user
+  shell: chsh -s /usr/bin/zsh {{ ansible_env.USER }}
+  become: true
+
+- name: Add user to libvirt group
+  user:
+    name: "{{ ansible_env.USER }}"
+    groups: libvirt
+    append: true
+  become: true
+
+# Configure git-lfs for user (run as user)
+- name: Configure git-lfs for user
+  command: git lfs install
+
+# Suckless configuration
+- name: Setup Suckless sources
+  ansible.builtin.command:
+    cmd: "{{ ansible_env.HOME }}/.local/src/compileSource setup"
+    chdir: "{{ ansible_env.HOME }}/.local/src"
+  become: false
+
+- name: Compile Suckless programs
+  ansible.builtin.command:
+    cmd: "{{ ansible_env.HOME }}/.local/src/compileSource compile"
+    chdir: "{{ ansible_env.HOME }}/.local/src"
+  become: false
+
+- name: Install Suckless programs
+  ansible.builtin.command:
+    cmd: "{{ ansible_env.HOME }}/.local/src/compileSource install"
+    chdir: "{{ ansible_env.HOME }}/.local/src"
+  become: true
+
+# Install neovim plug plugin manager (run as user)
+- name: Install Neovim plugin manager (vim-plug)
+  shell: |
+    sh -c 'curl -fLo "${XDG_DATA_HOME:-$HOME/.local/share}"/nvim/site/autoload/plug.vim --create-dirs \
+    https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
+
+# Install Neovim plugins (run as user)
+- name: Install Neovim plugins
+  shell: |
+    nvim --headless +PlugInstall +qall
+
+# Remove unnecessary files
+- name: Remove unnecessary files
+  file:
+    path: "{{ ansible_env.HOME }}/{{ item }}"
+    state: absent
+  with_items: "{{ remove_files }}"
