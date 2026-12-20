@@ -8,7 +8,9 @@ set -e
 
 SRC="$(pwd)"
 
-PROGRAMS="dmenu dwm slock slstatus st surf xmouseless"
+# xmouseless disabled for now: fails to compile
+#PROGRAMS="dmenu dwm slock slstatus st surf xmouseless"
+PROGRAMS="dmenu dwm slock slstatus st surf"
 
 #################################
 # Cloning and Updating Programs #
