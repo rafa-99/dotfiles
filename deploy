@@ -1,3 +1,16 @@
 #!/bin/sh
 
-ansible-playbook dotfiles.yml --ask-become-pass
+# Pick the playbook matching the running distribution
+. /etc/os-release
+
+case " $ID $ID_LIKE " in
+	*" arch "*) playbook="arch.yml" ;;
+	*" debian "*) playbook="debian.yml" ;;
+	*)
+		echo "Unsupported distribution: ${PRETTY_NAME:-$ID}" >&2
+		exit 1
+		;;
+esac
+
+cd "$(dirname "$0")" || exit 1
+ansible-playbook "$playbook" --ask-become-pass "$@"

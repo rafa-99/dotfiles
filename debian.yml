@@ -1,0 +1,208 @@
+---
+- name: Setup and configure the user's environment with dotfiles (Debian)
+  hosts: localhost
+  connection: local
+
+  # Asked at the start of the deployment, skip with:
+  #   ./deploy -e git_user="Name" -e git_email="name@example.com"
+  vars_prompt:
+    - name: git_user
+      prompt: "Git user name"
+      private: false
+
+    - name: git_email
+      prompt: "Git user email"
+      private: false
+
+  vars_files:
+    - .ansible/vars.yml
+
+  vars:
+    # List of packages to purge
+    remove_packages:
+      - ifupdown
+
+    # List of packages to install
+    packages:
+      - aircrack-ng
+      - android-sdk-platform-tools
+      - arandr
+      - arc-theme
+      - bettercap
+      - brightnessctl
+      - build-essential
+      - bully
+      - calcurse
+      - cmatrix
+      - cups # localhost:631
+      - curl
+      - extrepo
+      - ffmpeg
+      - ffmpegthumbnailer
+      - fonts-noto
+      - gdebi
+      - git
+      - git-lfs
+      - gimp
+      - gource
+      - hplip
+      - htop
+      - imagemagick
+      - iw
+      - keepassxc
+      - kdenlive
+      - latexmk
+      - libgcr-3-dev
+      - libimlib2-dev
+      - libwebkit2gtk-4.1-dev
+      - libx11-dev
+      - libxft-dev
+      - libxinerama-dev
+      - libxrandr-dev
+      - libxtst-dev
+      - maim
+      - man
+      - mdk4
+      - mpc
+      - mpd
+      - mpv
+      - ncmpcpp
+      - neovim
+      - neowofetch
+      - newsboat
+      - net-tools
+      - network-manager
+      - nodejs
+      - npm
+      - nsxiv
+      - obs-studio
+      - p7zip-full
+      - pamixer
+      - pavucontrol
+      - picom
+      - pipewire-audio
+      - pipx
+      - pixiewps
+      - poppler-utils
+      - pulsemixer
+      - qemu-system
+      - reaver
+      - redshift
+      - shellcheck
+      - screenkey
+      - simple-scan
+      - spice-vdagent
+      - stow
+      - swtpm
+      - texlive-xetex
+      - texlive-lang-portuguese
+      - thunderbird
+      - ttf-mscorefonts-installer
+      - torbrowser-launcher
+      - transmission
+      - udisks2
+      - ueberzug
+      - vifm
+      - virt-manager
+      - wpasupplicant
+      - xclip
+      - xdg-user-dirs
+      - xinit
+      - xserver-xorg
+      - xwallpaper
+      - zathura
+      - zeal
+      - zsh
+
+    # List of external packages to install
+    ext_packages:
+      - codium
+      - librewolf
+
+    # List of external repos to enable
+    ext_repos:
+      - vscodium
+      - librewolf
+
+  tasks:
+
+    - name: Check git user configuration
+      assert:
+        that:
+          - git_user | trim | length > 0
+          - git_email | trim | length > 0
+        fail_msg: "A git user name and email are required"
+
+    # Purge unnecessary packages (run as root)
+    - name: Purge packages
+      apt:
+        name: "{{ remove_packages }}"
+        state: absent
+        purge: true
+      become: true
+
+    # Enabling contrib repos
+    - name: Replace main with main contrib repositories in sources.list
+      replace:
+        path: /etc/apt/sources.list
+        regexp: ' main '
+        replace: ' main contrib '
+      become: true
+
+    # Install necessary packages (run as root)
+    - name: Install necessary packages
+      apt:
+        name: "{{ packages }}"
+        state: present
+        update_cache: true
+      become: true  # Use root to install these packages
+
+    # Enable extrepos
+    - name: Enable extrepos
+      command:
+        cmd: extrepo enable "{{ item }}"
+      with_items: "{{ ext_repos }}"
+      become: true
+
+    # Install ext packages (run as root)
+    - name: Install external packages
+      apt:
+        name: "{{ ext_packages }}"
+        state: present
+        update_cache: true
+      become: true  # Use root to install these packages
+
+    # Clean and remove unnecessary packages
+    - name: Package Maintenance
+      apt:
+        autoremove: true
+        clean: true
+        purge: true
+      become: true
+
+    # Distribution independent setup (dotfiles, git, suckless, neovim, ...)
+    - import_tasks: .ansible/tasks.yml
+
+    # Remove the .sudo_as_admin_successful file from the $HOME directory
+    - name: Disable ~/.sudo_as_admin_successful file
+      lineinfile:
+        path: /etc/sudoers
+        line: "Defaults !admin_flag"
+        validate: '/usr/sbin/visudo -cf %s'
+        state: present
+      become: true
+
+    # Allow NetworkManager to manage all interfaces
+    - name: Enable NetworkManager to manage all interfaces
+      lineinfile:
+        path: /etc/NetworkManager/NetworkManager.conf
+        regexp: '^#?managed=false'
+        line: 'managed=true'
+      become: true
+
+    # Reboot Schedule
+    - name: Schedule reboot in 5 seconds
+      shell: "sleep 5 && reboot"
+      async: 1
+      poll: 0
+      become: true
