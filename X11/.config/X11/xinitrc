@@ -23,6 +23,7 @@ xhost +SI:localuser:"$(whoami)" &
 slstatus &
 xwallpaper --stretch "$WALLPAPER" &
 picom &
+bluelight &
 xset s off
 xset -dpms
 setxkbmap -option caps:super

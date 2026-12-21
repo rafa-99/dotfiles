@@ -1,29 +1,58 @@
 #!/bin/sh
 
-if pgrep ffmpeg > /dev/null
-then
-	killall ffmpeg
-else
-	#FFMPEG Grabs X11 Screen Puts it into a file inside Videos Folder
-	INPUT=$(printf "Video Only\nVideo and Audio\nVideo and Voice\nAudio Only\nVoice Only" | dmenu -p "Record: ")
-	case "$INPUT" in
-		"Video Only")
-			ffmpeg -y -f gdigrab -framerate 60 -i :0.0 ~/Videos/Recordings/recording-"$(date '+%Y%m%d_%H%M%S')".mkv
-			;;
-		"Video and Audio")
-			SOURCE=$(pamixer --list-sources | grep -vi "Sources:" | grep "Running" | awk '{print $2}' | grep output | sed s:\"::g)
-			ffmpeg -y -f x11grab -framerate 60 -s $(xdpyinfo | grep dimensions | awk '{print $2}') -i :0.0 -f pulse -i $SOURCE -c:v libx264rgb -preset superfast -c:a flac ~/Videos/Recordings/recording-"$(date '+%Y%m%d_%H%M%S')".mkv
-			;;
-		"Video and Voice")
-			SOURCE=$(pamixer --list-sources | grep -vi "Sources:" | grep "Running" | awk '{print $2}' | grep output | sed s:\"::g)
-			ffmpeg -y -f x11grab -framerate 60 -s $(xdpyinfo | grep dimensions | awk '{print $2}') -i :0.0 -f pulse -i $SOURCE -c:v libx264rgb -preset superfast -r 30 -c:a flac ~/Videos/Recordings/recording-"$(date '+%Y%m%d_%H%M%S')".mkv
-			;;
-		"Audio Only")
-			SOURCE=$(pamixer --list-sources | grep -vi "Sources:" | grep "Running" | awk '{print $2}' | grep output | sed s:\"::g)
-			ffmpeg -y -f pulse -i $SOURCE -c:v libx264rgb -preset superfast -c:a flac ~/Music/Recordings/recording-"$(date '+%Y%m%d_%H%M%S')".flac
-			;;
-		"Voice Only")
-			SOURCE=$(pamixer --list-sources | grep -vi "Sources:" | grep "Running" | awk '{print $2}' | grep output | sed s:\"::g)
-			ffmpeg -y -f pulse -i $SOURCE -c:v libx264rgb -preset superfast -c:a flac ~/Music/Recordings/recording-"$(date '+%Y%m%d_%H%M%S')".flac
-	esac
+# Screen Recording Script
+# Run once to pick what to record, run again to stop the recording
+
+PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/screenrecord.pid"
+
+# Stop a running recording. SIGINT lets ffmpeg finish writing the file
+if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+	kill -INT "$(cat "$PIDFILE")"
+	exit
 fi
+
+NAME="recording-$(date '+%Y%m%d_%H%M%S')"
+VIDEODIR=~/Videos/Recordings
+AUDIODIR=~/Music/Recordings
+
+# PulseAudio/PipeWire names for the default output and microphone
+DESKTOP="@DEFAULT_MONITOR@"
+MIC="@DEFAULT_SOURCE@"
+
+# x11grab records the whole screen when no size is given
+SCREEN="-f x11grab -framerate 60 -i ${DISPLAY:-:0}"
+VCODEC="-c:v libx264 -pix_fmt yuv420p -preset superfast -movflags +faststart"
+ACODEC="-c:a aac -b:a 192k"
+
+INPUT=$(printf "Video Only\nVideo and Audio\nVideo and Voice\nAudio Only\nVoice Only" | dmenu -p "Record: ")
+case "$INPUT" in
+	"Video Only")
+		ARGS="$SCREEN $VCODEC"
+		OUT="$VIDEODIR/$NAME.mp4"
+		;;
+	"Video and Audio")
+		ARGS="$SCREEN -f pulse -i $DESKTOP $VCODEC $ACODEC"
+		OUT="$VIDEODIR/$NAME.mp4"
+		;;
+	"Video and Voice")
+		ARGS="$SCREEN -f pulse -i $MIC $VCODEC $ACODEC"
+		OUT="$VIDEODIR/$NAME.mp4"
+		;;
+	"Audio Only")
+		ARGS="-f pulse -i $DESKTOP -c:a flac"
+		OUT="$AUDIODIR/$NAME.flac"
+		;;
+	"Voice Only")
+		ARGS="-f pulse -i $MIC -c:a flac"
+		OUT="$AUDIODIR/$NAME.flac"
+		;;
+	*) exit 1 ;;
+esac
+
+mkdir -p "$(dirname "$OUT")"
+
+# $ARGS is intentionally unquoted so it splits into separate arguments
+ffmpeg -nostdin -loglevel error -y $ARGS "$OUT" &
+echo $! > "$PIDFILE"
+wait
+rm -f "$PIDFILE"

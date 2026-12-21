@@ -2,46 +2,51 @@
 
 # Screenshot Tool Script
 
+SHOTDIR=~/Pictures/Screenshots
+
 if [ "$1" = "q" ] || [ "$1" = "quick" ]; then
-	{
-		maim -u -m 10 ~/Pictures/Screenshots/screenshot-"$(date '+%Y%m%d_%H%M%S')".png
-	}
-else
-	{
-		INPUT=$(printf "Screen\nSelection" | dmenu -p "Screenshot: ")
-
-		case "$INPUT" in
-			Screen)
-				SAVE=$(printf "Clipboard\nNote\nPictures Folder" | dmenu -p "Save to: ")
-				case "$SAVE" in
-					"Clipboard")
-						maim -u -q -d 1 -m 10 | xclip -selection clipboard -t image/png
-						;;
-					"Pictures Folder")
-						maim -u -q -d 1 -m 10 ~/Pictures/Screenshots/screenshot-"$(date '+%Y%m%d_%H%M%S')".png
-						;;
-					"Note")
-						DATE=$(date '+%y%m%d%H%M%S%N')
-						maim -u -q -d 1 -m 10 /tmp/screenshot-"$DATE".png
-						"$IMAGE" /tmp/screenshot-"$DATE".png
-				esac
-				;;
-			Selection)
-				SAVE=$(printf "Clipboard\nNote\nPictures Folder" | dmenu -p "Save to: ")
-				case "$SAVE" in
-					"Clipboard")
-						maim -s -u -m 10 | xclip -selection clipboard -t image/png
-						;;
-					"Pictures Folder")
-						maim -s -u -m 10 ~/Pictures/Screenshots/screenshot-"$(date '+%Y%m%d_%H%M%S')".png
-						;;
-					"Note")
-						DATE=$(date '+%y%m%d%H%M%S%N')
-						maim -s -u -m 10 /tmp/screenshot-"$DATE".png
-						"$IMAGE" /tmp/screenshot-"$DATE".png
-				esac
-				;;
-		esac
-
-	}
+	maim -u -m 10 "$SHOTDIR"/screenshot-"$(date '+%Y%m%d_%H%M%S')".png
+	exit
 fi
+
+INPUT=$(printf "Screen\nSelection" | dmenu -p "Screenshot: ")
+case "$INPUT" in
+	Screen) MODE="" ;;
+	Selection) MODE="-s" ;;
+	*) exit 1 ;;
+esac
+
+SAVE=$(printf "Clipboard\nNote\nPictures Folder" | dmenu -p "Save to: ")
+case "$SAVE" in
+	"Clipboard"|"Note"|"Pictures Folder") ;;
+	*) exit 1 ;;
+esac
+
+# Pick one of the presets or type any number of seconds
+DELAY=$(printf "0\n1\n3\n5\n10" | dmenu -p "Delay (s): ")
+case "$DELAY" in
+	''|*[!0-9.]*|*.*.*) exit 1 ;;
+esac
+
+# A full-screen shot needs a short pause so dmenu is gone from the screen
+if [ -z "$MODE" ] && [ "$DELAY" = "0" ]; then
+	DELAY=0.5
+fi
+
+shoot() {
+	# $MODE is intentionally unquoted so an empty value adds no argument
+	maim $MODE -u -q -d "$DELAY" -m 10 "$@"
+}
+
+case "$SAVE" in
+	"Clipboard")
+		shoot | xclip -selection clipboard -t image/png
+		;;
+	"Pictures Folder")
+		shoot "$SHOTDIR"/screenshot-"$(date '+%Y%m%d_%H%M%S')".png
+		;;
+	"Note")
+		FILE=/tmp/screenshot-"$(date '+%y%m%d%H%M%S%N')".png
+		shoot "$FILE" && "$IMAGE" "$FILE"
+		;;
+esac
