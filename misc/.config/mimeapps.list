@@ -27,3 +27,13 @@ video/mpeg=mpv.desktop
 video/quicktime=mpv.desktop
 x-scheme-handler/magnet=transmission-gtk.desktop
 x-scheme-handler/discord=vesktop.desktop
+x-scheme-handler/mailto=userapp-Thunderbird-F1UP03.desktop
+x-scheme-handler/mid=userapp-Thunderbird-F1UP03.desktop
+message/rfc822=userapp-Thunderbird-F1UP03.desktop
+x-scheme-handler/net.thunderbird=userapp-Thunderbird-GT1R03.desktop
+
+[Added Associations]
+x-scheme-handler/mailto=userapp-Thunderbird-F1UP03.desktop;
+x-scheme-handler/mid=userapp-Thunderbird-F1UP03.desktop;
+message/rfc822=userapp-Thunderbird-F1UP03.desktop;
+x-scheme-handler/net.thunderbird=userapp-Thunderbird-GT1R03.desktop;
