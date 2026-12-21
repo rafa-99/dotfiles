@@ -40,7 +40,6 @@ custom_directories:
   - Pictures/Screenshots
   - Pictures/GIMP
   - Videos/Recordings
-  - Code
   - .config/git
   - .config/wallpaper
 

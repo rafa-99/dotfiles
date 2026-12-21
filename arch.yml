@@ -31,10 +31,12 @@
       - bully
       - calcurse
       - cmatrix
+      - code
       - cups # localhost:631
-      - curl
+      - cur
       - dnsmasq # libvirt default NAT network
       - edk2-ovmf # UEFI firmware for VMs
+      - edk2-shell # UEFI firmware shell
       - ffmpeg
       - ffmpegthumbnailer
       - gcr # surf
@@ -44,7 +46,7 @@
       - gource
       - hplip
       - htop
-      - hyfetch # provides neowofetch
+      - fastfetch
       - imagemagick
       - imlib2 # dwm
       - iw
@@ -57,6 +59,7 @@
       - libxinerama
       - libxrandr
       - libxtst
+      - lxappearance
       - maim
       - man-db
       - man-pages
@@ -76,7 +79,9 @@
       - nsxiv
       - obs-studio
       - pamixer
+      - papirus-icon-theme
       - pavucontrol
+      - pcmanfm
       - picom
       - pipewire
       - pipewire-alsa
@@ -109,6 +114,7 @@
       - webkit2gtk-4.1 # surf
       - wireplumber
       - wpa_supplicant
+      - xarchiver
       - xclip
       - xdg-user-dirs
       - xdg-utils
