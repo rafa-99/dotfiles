@@ -74,4 +74,5 @@ export XAUTHORITY="$XDG_CONFIG_HOME"/X11/Xauthority
 
 # Initializing Session if Xorg not Running Already
 export SESSION=dwm
+export XDG_CURRENT_DESKTOP="$SESSION"
 command -v startx >/dev/null 2>&1 && [ "$(tty)" = "/dev/tty1" ] && ! pidof -s Xorg >/dev/null 2>&1 && exec startx "$XINITRC"

@@ -116,6 +116,8 @@
       - wpa_supplicant
       - xarchiver
       - xclip
+      - xdg-desktop-portal
+      - xdg-desktop-portal-gtk # file picker for browsers/Electron apps
       - xdg-user-dirs
       - xdg-utils
       - xf86-input-libinput

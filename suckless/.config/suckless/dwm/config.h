@@ -99,13 +99,13 @@ static const Key keys[] = {
 
 	/* Programs */
 	{ MODKEY,                       XK_d,      spawn,          SHCMD("$LAUNCHER") },// Program Launcher
-	{ MODKEY,                       XK_Return, spawn,          SHCMD("$TERMINAL") },// Emoji Selector
+	{ MODKEY,                       XK_Return, spawn,          SHCMD("$TERMINAL") },// Terminal
 	{ MODKEY,                       XK_w,      spawn,          SHCMD("$BROWSER") },// Web Browser
 	{ MODKEY,                       XK_f,      spawn,          SHCMD("$TERMINAL -e $FILE") }, // File Manager
 	{ MODKEY,                       XK_n,      spawn,          SHCMD("$TERMINAL -e $NEWS") }, //RSS Reader
 	{ MODKEY|ShiftMask,             XK_w,      spawn,          SHCMD("$TERMINAL -e weather") },//Weather Forecast
 	{ MODKEY,                       XK_s,      spawn,          SHCMD("search") },//Quick Web Search
-	{ MODKEY,                       XK_e,      spawn,          SHCMD("emojis") },//Emoji Selector
+	{ MODKEY,                       XK_e,      spawn,          SHCMD("glypher") },//Emoji Selector
 	{ MODKEY|ShiftMask,             XK_o,      spawn,          SHCMD("monitor") },//Set Screen Output
 	{ MODKEY,                       XK_m,      spawn,          SHCMD("musicselect") },//Music Selector
 	{ MODKEY|ShiftMask,             XK_c,      spawn,          SHCMD("powermenu") },//Power Menu

@@ -25,6 +25,7 @@ dotfiles_dirs:
   - suckless
   - vifm
   - X11
+  - xdg
   - zathura
   - zeal
   - zsh

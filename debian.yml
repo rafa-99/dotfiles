@@ -106,6 +106,8 @@
       - virt-manager
       - wpasupplicant
       - xclip
+      - xdg-desktop-portal
+      - xdg-desktop-portal-gtk # file picker for browsers/Electron apps
       - xdg-user-dirs
       - xinit
       - xserver-xorg
